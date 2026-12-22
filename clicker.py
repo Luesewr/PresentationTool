@@ -62,7 +62,7 @@ PAGE = """<!doctype html>
   async function send(action, el) {
     try {
       const r = await fetch("/" + action + "?k=" + encodeURIComponent(key), { method: "POST" });
-      if (!r.ok) throw new Error(r.status === 403 ? "Wrong key - rescan the URL" : "Error " + r.status);
+      if (!r.ok) throw new Error({ 403: "Wrong key - rescan the URL", 503: "No laptop connected" }[r.status] || "Error " + r.status);
       count += action === "next" ? 1 : -1;
       status.textContent = "Sent: " + action + " (" + count + ")";
       flash(el, "flash-ok");
@@ -197,7 +197,8 @@ def make_handler(send_key, token):
                 return self._reply(404, '{"error":"not found"}')
             if not self._authorized(url.query):
                 return self._reply(403, '{"error":"forbidden"}')
-            send_key(action)
+            if send_key(action) is False:
+                return self._reply(503, '{"error":"no device connected"}')
             print(f"  {self.client_address[0]} -> {action}")
             self._reply(200, json.dumps({"ok": True, "action": action}))
 
